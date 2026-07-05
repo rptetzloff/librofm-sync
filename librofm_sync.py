@@ -299,14 +299,15 @@ def _parse_labeled_fields(soup, meta):
     if "genres" not in meta:
         def in_site_chrome(el):
             """True only for confirmed site chrome: <nav>/<footer> elements,
-            ids starting with 'navigation', or off-canvas containers.
-            (Deliberately narrow -- a broad class-keyword match previously
-            swallowed the book's real genre links.)"""
+            ids starting with 'navigation', or off-canvas flyout panels.
+            NOTE: exact class-token match on 'off-canvas' is essential --
+            Libro.fm wraps the ENTIRE page body in class='off-canvas-content',
+            so a substring match excludes everything on the page."""
             for parent in el.parents:
                 if parent.name in ("nav", "footer"):
                     return True
                 pid = parent.get("id") or ""
-                classes = " ".join(parent.get("class") or [])
+                classes = parent.get("class") or []
                 if pid.startswith("navigation") or "off-canvas" in classes:
                     return True
             return False
