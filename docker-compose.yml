@@ -1,0 +1,27 @@
+services:
+  librofm-sync:
+    # Prebuilt image published from GitHub via Actions -- no clone/build needed.
+    image: ghcr.io/rptetzloff/librofm-sync:latest
+    # To build locally instead (after cloning), comment out `image:` above
+    # and uncomment:
+    # build: .
+    container_name: librofm-sync
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - MEDIA_DIR=/media
+      # Default PATH_PATTERN (folder .../ file basename as last segment):
+      #   standalone:  {author}/{title} [{isbn}]/{title}
+      #   series:      {author}/{series}/{n} - {title} [{isbn}]/{n} - {title}
+      # Conditionals: <if series->...<-if series>  <!if series->...<-if series>
+      # - PATH_PATTERN={author}/<if series->{series}/<-if series><if series_num->{series_num} - <-if series_num>{title} [{isbn}]/<if series_num->{series_num} - <-if series_num>{title}
+      - FORMAT=M4B_MP3_FALLBACK
+      - SAVE_METADATA=true
+      - DOWNLOAD_COVER=true
+      - DOWNLOAD_EXTRAS=true
+      - SYNC_INTERVAL_HOURS=24
+      # - DRY_RUN=true             # no-write preview pass
+      # - REFRESH_METADATA=true    # rewrite metadata.json for existing books
+    volumes:
+      - ${MEDIA_HOST_DIR:?set MEDIA_HOST_DIR in .env}:/media
