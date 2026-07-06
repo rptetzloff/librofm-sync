@@ -637,7 +637,49 @@ def sync_book(cfg, session, book):
     return True
 
 
+AUDIO_EXTS = {".m4b", ".mp3", ".m4a"}
+
+
+def clean_stale_parts(cfg):
+    """Delete leftover .part files from interrupted downloads, AND remove the
+    book folder itself if the failure left it with no completed audio.
+    Both matter: with the folder-per-book pattern the ISBN lives in the
+    FOLDER name, so an empty husk folder would satisfy already_downloaded()
+    and silently block that book's re-download forever."""
+    if not cfg.media_dir.exists():
+        return
+    for part in cfg.media_dir.rglob("*.part"):
+        folder = part.parent
+        has_audio = any(p.suffix.lower() in AUDIO_EXTS
+                        for p in folder.iterdir() if p != part)
+        if cfg.dry_run:
+            print(f"[DRY RUN] Would delete stale partial: {part}")
+            if not has_audio:
+                print(f"[DRY RUN] Would remove incomplete book folder: {folder}")
+            continue
+        try:
+            part.unlink()
+            print(f"Deleted stale partial: {part}")
+        except OSError as e:
+            print(f"WARNING: could not delete stale partial {part}: {e}")
+            continue
+        if not has_audio and folder != cfg.media_dir:
+            # Failed download husk: only sidecars (metadata/cover/pdf) remain.
+            try:
+                for leftover in folder.iterdir():
+                    leftover.unlink()
+                folder.rmdir()
+                print(f"Removed incomplete book folder: {folder}")
+                # Tidy the author folder too if this left it empty
+                parent = folder.parent
+                if parent != cfg.media_dir and not any(parent.iterdir()):
+                    parent.rmdir()
+            except OSError as e:
+                print(f"WARNING: could not remove incomplete folder {folder}: {e}")
+
+
 def run_sync(cfg):
+    clean_stale_parts(cfg)
     print("Logging in to libro.fm ...")
     session, library_html = login(cfg)
     books = fetch_all_library(session, library_html)

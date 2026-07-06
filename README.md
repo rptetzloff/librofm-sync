@@ -46,9 +46,12 @@ one was built for a specific set of wants:
 - **Run-once or daemon** — `SYNC_INTERVAL_HOURS` turns it into a standing
   sync loop, which is the intended Docker mode.
 - **Dry run** — preview everything without writing a byte.
-- **Interrupted-download safe** — files download to `.part` and are
-  renamed only on completion, so a killed download never satisfies the
-  ISBN existence check.
+- **Interrupted-download safe** — files download to a `.part` temp name
+  and are renamed only on completion. Each sync starts by sweeping stale
+  `.part` files, and removes any book folder left with no completed audio,
+  so a killed download can never be mistaken for a finished book or block
+  its own re-download (see limitations: partials are discarded, not
+  resumed).
 
 ## Quick start — no clone needed
 
@@ -233,8 +236,10 @@ deliberately kept readable.
   plus nearby "Book N" text) and was the least-verified piece at time of
   writing — check the first series book that syncs and confirm the folder
   looks right.
-- No retry/resume for a download interrupted mid-file (the `.part` file is
-  simply abandoned; the next run redownloads that book from scratch).
+- No mid-file resume: an interrupted download is discarded (the `.part`
+  temp file is abandoned) and the next run redownloads that book from
+  byte zero. Safe, just not bandwidth-efficient — the flip side of the
+  interrupted-download safety above.
 - Metadata is normally only written when a book is downloaded; use
   `REFRESH_METADATA=true` for a one-off pass that rewrites `metadata.json`
   for everything already on disk (e.g. `docker compose run --rm -e
