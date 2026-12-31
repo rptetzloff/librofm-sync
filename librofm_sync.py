@@ -128,7 +128,7 @@ def parse_library(library_html):
     soup = BeautifulSoup(library_html, "html.parser")
     books = []
     for item in soup.find_all("section", class_="account-list-item"):
-        title_tag = item.find("h3", class_="h4")
+        title_tag = item.find("h3")
         if not title_tag:
             continue
         title = html.unescape(title_tag.get_text(strip=True))
@@ -684,6 +684,9 @@ def run_sync(cfg):
     session, library_html = login(cfg)
     books = fetch_all_library(session, library_html)
     print(f"Found {len(books)} books in library (all pages).\n")
+    if not books:
+        print("WARNING: no books found. If your library is not empty, the "
+              "libro.fm page layout may have changed.")
 
     new_count = 0
     for book in books:
